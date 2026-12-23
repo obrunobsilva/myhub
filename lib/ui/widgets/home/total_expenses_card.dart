@@ -16,7 +16,13 @@ class TotalExpensesCard extends StatelessWidget {
           leading: const Icon(Icons.receipt_long),
           title: const Text('Total de gastos'),
           subtitle: const Text('Toque para ver o detalhe'),
-          trailing: Text(brl.format(total), style: Theme.of(context).textTheme.titleLarge),
+          trailing: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(brl.format(total), style: Theme.of(context).textTheme.titleLarge),
+            ),
+          ),
           onTap: onTap,
         ),
       );

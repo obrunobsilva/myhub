@@ -70,6 +70,44 @@ void main() {
     expect(controller.cards.single.name, 'Cartão 1');
   });
 
+  test('editar gasto comum mantém id e posição', () {
+    addPix('Mercado', 150);
+    addPix('Gasolina', 200);
+    final id = controller.expenses.first.id;
+    final edited = controller.updateExpense(
+      id,
+      description: 'Mercado grande',
+      amount: 180,
+      method: PaymentMethod.pix,
+      date: controller.expenses.first.date,
+    );
+    expect(edited?.description, 'Mercado grande');
+    expect(controller.expenses.map((e) => e.description),
+        ['Mercado grande', 'Gasolina']);
+    expect(controller.expenses.first.total, 180);
+  });
+
+  test('outros parcelamentos: parcela mensal sem cartão', () {
+    controller.addExpense(
+      description: 'Geladeira no crediário',
+      amount: 300,
+      method: PaymentMethod.otherInstallments,
+      installments: 10,
+      amountIsTotal: false,
+      paidInstallments: 2,
+    );
+    final e = controller.expenses.single;
+    expect(e.total, 3000);
+    expect(e.cardId, isNull);
+    // Compra recuada 2 meses: em dez/2026 cai a parcela 3/10.
+    final items = controller.otherInstallmentsIn(DateTime(2026, 12, 1));
+    expect(items.single.installmentNumber, 3);
+    expect(items.single.amount, 300);
+    expect(controller.summaryFor(DateTime(2026, 12, 1)).variable, 300);
+    // Depois da última parcela (ago/2027) não aparece mais.
+    expect(controller.otherInstallmentsIn(DateTime(2027, 9, 1)), isEmpty);
+  });
+
   group('gastos fixos', () {
     test('adiciona, edita e remove', () {
       controller.addFixedExpense(name: ' Aluguel ', value: 1500);

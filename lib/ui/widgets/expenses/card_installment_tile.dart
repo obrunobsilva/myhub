@@ -11,11 +11,13 @@ class CardInstallmentTile extends StatelessWidget {
     required this.item,
     required this.onDelete,
     this.cardName,
+    this.onEdit,
   });
 
   final InvoiceItem item;
   final VoidCallback onDelete;
   final String? cardName;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -34,8 +36,13 @@ class CardInstallmentTile extends StatelessWidget {
         child: Icon(Icons.delete, color: scheme.onErrorContainer),
       ),
       child: ListTile(
+        onTap: onEdit,
         title: Text(item.expense.description),
-        subtitle: Text('${cardName ?? 'Cartão removido'} • $parcela'),
+        subtitle: Text(
+          item.expense.isOtherInstallments
+              ? 'Outros parcelamentos • $parcela'
+              : '${cardName ?? 'Cartão removido'} • $parcela',
+        ),
         trailing: Text(brl.format(item.amount)),
       ),
     );

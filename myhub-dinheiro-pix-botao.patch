@@ -1,0 +1,134 @@
+diff --git a/lib/ui/widgets/sheets/add_expense_sheet.dart b/lib/ui/widgets/sheets/add_expense_sheet.dart
+index 1fb9b48..0b44743 100644
+--- a/lib/ui/widgets/sheets/add_expense_sheet.dart
++++ b/lib/ui/widgets/sheets/add_expense_sheet.dart
+@@ -218,66 +218,73 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
+             amountField,
+           if (!_isFixed) ...[
+             const SizedBox(height: 12),
+-            FittedBox(
+-              fit: BoxFit.scaleDown,
+-              child: SegmentedButton<PaymentMethod>(
+-                showSelectedIcon: false,
+-                segments: const [
+-                  ButtonSegment(
+-                    value: PaymentMethod.cash,
+-                    label: Text('Dinheiro/Pix'),
+-                  ),
+-                  ButtonSegment(
+-                    value: PaymentMethod.creditCard,
+-                    label: Text('Cartões'),
+-                  ),
+-                  ButtonSegment(
+-                    value: PaymentMethod.otherInstallments,
+-                    label: Text('Outros parcelamentos'),
++            // Seletor principal e sub-seletor na mesma largura: a
++            // largura intrínseca do principal manda, e o de baixo
++            // estica até ela, dividido no meio.
++            IntrinsicWidth(
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.stretch,
++                children: [
++                  FittedBox(
++                    fit: BoxFit.scaleDown,
++                    child: SegmentedButton<PaymentMethod>(
++                      showSelectedIcon: false,
++                      segments: const [
++                        ButtonSegment(
++                          value: PaymentMethod.cash,
++                          label: Text('Dinheiro/Pix'),
++                        ),
++                        ButtonSegment(
++                          value: PaymentMethod.creditCard,
++                          label: Text('Cartões'),
++                        ),
++                        ButtonSegment(
++                          value: PaymentMethod.otherInstallments,
++                          label: Text('Outros parcelamentos'),
++                        ),
++                      ],
++                      // Pix conta como o botão Dinheiro/Pix selecionado; o
++                      // método real (cash ou pix) é escolhido no sub-seletor.
++                      selected: {
++                        _method == PaymentMethod.pix
++                            ? PaymentMethod.cash
++                            : _method,
++                      },
++                      onSelectionChanged: (s) => setState(() {
++                        // Voltando de Cartões/Outros, Dinheiro/Pix começa em
++                        // Dinheiro; já estando em Pix, mantém Pix.
++                        if (s.first != PaymentMethod.cash ||
++                            _method != PaymentMethod.pix) {
++                          _method = s.first;
++                        }
++                      }),
++                    ),
+                   ),
++                  if (_method == PaymentMethod.cash ||
++                      _method == PaymentMethod.pix) ...[
++                    const SizedBox(height: 12),
++                    // Dentro de Dinheiro/Pix, escolhe se foi dinheiro
++                    // ou Pix, em botão do mesmo tamanho do de cima.
++                    SegmentedButton<PaymentMethod>(
++                      showSelectedIcon: false,
++                      segments: const [
++                        ButtonSegment(
++                          value: PaymentMethod.cash,
++                          label: Text('Dinheiro'),
++                        ),
++                        ButtonSegment(
++                          value: PaymentMethod.pix,
++                          label: Text('Pix'),
++                        ),
++                      ],
++                      selected: {_method},
++                      onSelectionChanged: (s) =>
++                          setState(() => _method = s.first),
++                    ),
++                  ],
+                 ],
+-                // Pix conta como o botão Dinheiro/Pix selecionado; o
+-                // método real (cash ou pix) é escolhido no sub-seletor.
+-                selected: {
+-                  _method == PaymentMethod.pix
+-                      ? PaymentMethod.cash
+-                      : _method,
+-                },
+-                onSelectionChanged: (s) => setState(() {
+-                  // Voltando de Cartões/Outros, Dinheiro/Pix começa em
+-                  // Dinheiro; já estando em Pix, mantém Pix.
+-                  if (s.first != PaymentMethod.cash ||
+-                      _method != PaymentMethod.pix) {
+-                    _method = s.first;
+-                  }
+-                }),
+               ),
+             ),
+-            if (_method == PaymentMethod.cash ||
+-                _method == PaymentMethod.pix) ...[
+-              const SizedBox(height: 12),
+-              // Mesmo campo de seleção do cartão, para combinar: dentro
+-              // de Dinheiro/Pix, escolhe se foi dinheiro ou Pix.
+-              DropdownButtonFormField<PaymentMethod>(
+-                initialValue: _method,
+-                decoration: const InputDecoration(
+-                  labelText: 'Dinheiro ou Pix',
+-                ),
+-                items: const [
+-                  DropdownMenuItem(
+-                    value: PaymentMethod.cash,
+-                    child: Text('Dinheiro'),
+-                  ),
+-                  DropdownMenuItem(
+-                    value: PaymentMethod.pix,
+-                    child: Text('Pix'),
+-                  ),
+-                ],
+-                onChanged: (v) {
+-                  if (v != null) setState(() => _method = v);
+-                },
+-              ),
+-            ],
+           ],
+           if (_isInstallment)
+             CreditCardFields(

@@ -147,10 +147,12 @@ class SnapshotCodec {
         installments >= 1 && installments <= 120,
         'Parcelas inválidas no backup.',
       );
+      final isInstallment =
+          isCredit || method == PaymentMethod.otherInstallments;
       _check(
         isCredit
             ? cardIds.contains(cardId)
-            : cardId == null && installments == 1,
+            : cardId == null && (isInstallment || installments == 1),
         'Gasto inconsistente no backup.',
       );
 

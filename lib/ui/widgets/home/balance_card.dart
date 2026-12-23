@@ -26,12 +26,16 @@ class BalanceCard extends StatelessWidget {
             width: double.infinity,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Sobra do mês'),
-              Text(
-                brl.format(summary.balance),
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.bold, color: foreground),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  brl.format(summary.balance),
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.bold, color: foreground),
+                ),
               ),
               Text('Renda total: ${brl.format(summary.income)}'),
             ]),

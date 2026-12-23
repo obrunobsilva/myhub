@@ -10,11 +10,13 @@ class DeletableExpenseTile extends StatelessWidget {
     required this.expense,
     required this.onDelete,
     this.cardName,
+    this.onEdit,
   });
 
   final Expense expense;
   final VoidCallback onDelete;
   final String? cardName;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +31,11 @@ class DeletableExpenseTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Icon(Icons.delete, color: scheme.onErrorContainer),
       ),
-      child: ExpenseTile(expense: expense, cardName: cardName),
+      child: ExpenseTile(
+        expense: expense,
+        cardName: cardName,
+        onEdit: onEdit,
+      ),
     );
   }
 }

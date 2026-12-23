@@ -24,6 +24,12 @@ class MyHubApp extends StatelessWidget {
       themeMode: _modeOf(controller.themePreference),
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+        ),
+        child: child!,
+      ),
       home: controller.onboarded ? const HomePage() : const OnboardingPage(),
     );
   }

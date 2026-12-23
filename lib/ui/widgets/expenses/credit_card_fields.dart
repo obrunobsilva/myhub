@@ -4,8 +4,8 @@ import 'package:myhub/domain/credit_card.dart';
 import 'package:myhub/ui/widgets/common/labeled_switch.dart';
 import 'package:myhub/ui/widgets/common/number_wheel_field.dart';
 
-/// Campos de compra no cartão: cartão, parcelas (roda de 1 a 99) e, para
-/// compras antigas, quantas parcelas já foram pagas (roda ao lado).
+/// Campos de compra parcelada: cartão (só no crédito), parcelas (roda de
+/// 1 a 99) e, para compras antigas, quantas parcelas já foram pagas.
 class CreditCardFields extends StatelessWidget {
   const CreditCardFields({
     super.key,
@@ -17,6 +17,8 @@ class CreditCardFields extends StatelessWidget {
     required this.onOldPurchaseChanged,
     required this.paidInstallments,
     this.preview,
+    this.showCard = true,
+    this.initialCardId,
   });
 
   final List<CreditCard> cards;
@@ -28,9 +30,13 @@ class CreditCardFields extends StatelessWidget {
   final TextEditingController paidInstallments;
   final String? preview;
 
+  /// `false` nos outros parcelamentos (crediário): sem campo de cartão.
+  final bool showCard;
+  final int? initialCardId;
+
   @override
   Widget build(BuildContext context) {
-    if (cards.isEmpty) {
+    if (showCard && cards.isEmpty) {
       return const Padding(
         padding: EdgeInsets.only(top: 12),
         child: Text(
@@ -45,16 +51,19 @@ class CreditCardFields extends StatelessWidget {
 
     return Column(
       children: [
-        const SizedBox(height: 12),
-        DropdownButtonFormField<int>(
-          decoration: const InputDecoration(labelText: 'Cartão'),
-          items: [
-            for (final c in cards)
-              DropdownMenuItem(value: c.id, child: Text(c.name)),
-          ],
-          validator: (v) => v == null ? 'Escolha um cartão' : null,
-          onChanged: onCardChanged,
-        ),
+        if (showCard) ...[
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: initialCardId,
+            decoration: const InputDecoration(labelText: 'Cartão'),
+            items: [
+              for (final c in cards)
+                DropdownMenuItem(value: c.id, child: Text(c.name)),
+            ],
+            validator: (v) => v == null ? 'Escolha um cartão' : null,
+            onChanged: onCardChanged,
+          ),
+        ],
         const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

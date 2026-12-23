@@ -141,11 +141,12 @@ class FinanceController extends ChangeNotifier {
     _update(_data.copyWith(cards: [..._data.cards, card]));
   }
 
-  /// [amountIsTotal] só vale para crédito: `true` = [amount] é o valor total
-  /// da compra; `false` = [amount] é o valor de cada parcela.
+  /// [amountIsTotal] só vale para parcelados (cartão ou outros
+  /// parcelamentos): `true` = [amount] é o valor total da compra;
+  /// `false` = [amount] é o valor de cada parcela.
   ///
   /// [paidInstallments] registra compra antiga: a compra é recuada no tempo
-  /// em tantos meses, e assim a próxima parcela cai na próxima fatura aberta.
+  /// em tantos meses, e assim a próxima parcela cai no próximo mês/fatura.
   Expense addExpense({
     required String description,
     required double amount,
@@ -156,9 +157,11 @@ class FinanceController extends ChangeNotifier {
     int paidInstallments = 0,
   }) {
     final isCredit = method == PaymentMethod.creditCard;
-    final count = isCredit ? installments : 1;
-    final paid = isCredit ? paidInstallments.clamp(0, count - 1) : 0;
-    final total = isCredit && !amountIsTotal ? amount * count : amount;
+    final isInstallment =
+        isCredit || method == PaymentMethod.otherInstallments;
+    final count = isInstallment ? installments : 1;
+    final paid = isInstallment ? paidInstallments.clamp(0, count - 1) : 0;
+    final total = isInstallment && !amountIsTotal ? amount * count : amount;
     final expense = Expense(
       id: _expenseSeq++,
       description: description.trim(),
@@ -169,6 +172,41 @@ class FinanceController extends ChangeNotifier {
       installments: count,
     );
     _update(_data.copyWith(expenses: [..._data.expenses, expense]));
+    return expense;
+  }
+
+  /// Edita um gasto já registrado, mantendo o id. [date] é a data da compra
+  /// (a tela decide se preserva a original ou recua pelas parcelas pagas).
+  /// Devolve o gasto editado, ou `null` se o id não existir.
+  Expense? updateExpense(
+    int id, {
+    required String description,
+    required double amount,
+    required PaymentMethod method,
+    required DateTime date,
+    int? cardId,
+    int installments = 1,
+    bool amountIsTotal = true,
+  }) {
+    final index = _data.expenses.indexWhere((e) => e.id == id);
+    if (index < 0) return null;
+    final isCredit = method == PaymentMethod.creditCard;
+    final isInstallment =
+        isCredit || method == PaymentMethod.otherInstallments;
+    final count = isInstallment ? installments : 1;
+    final total = isInstallment && !amountIsTotal ? amount * count : amount;
+    final expense = Expense(
+      id: id,
+      description: description.trim(),
+      total: total,
+      method: method,
+      date: date,
+      cardId: isCredit ? cardId : null,
+      installments: count,
+    );
+    final list = [..._data.expenses];
+    list[index] = expense;
+    _update(_data.copyWith(expenses: list));
     return expense;
   }
 
@@ -251,9 +289,13 @@ class FinanceController extends ChangeNotifier {
       _data.expenses,
       _data.cards,
     );
-    final last = (lastInvoice != null && lastInvoice.isAfter(current))
+    var last = (lastInvoice != null && lastInvoice.isAfter(current))
         ? lastInvoice
         : current;
+    for (final e in _data.expenses.where((e) => e.isOtherInstallments)) {
+      final end = DateTime(e.date.year, e.date.month + e.installments - 1);
+      if (end.isAfter(last)) last = end;
+    }
 
     final months = _data.retention.months;
     DateTime first;
@@ -272,8 +314,30 @@ class FinanceController extends ChangeNotifier {
   List<Expense> commonExpensesIn(DateTime month) {
     final key = monthOf(month);
     return _data.expenses
-        .where((e) => !e.isCredit && monthOf(e.date) == key)
+        .where((e) => !e.isInstallment && monthOf(e.date) == key)
         .toList();
+  }
+
+  /// Parcelas de outros parcelamentos (crediário etc.) que caem no mês:
+  /// uma por mês a partir do mês da compra, pelo valor da parcela.
+  List<InvoiceItem> otherInstallmentsIn(DateTime month) {
+    final key = monthOf(month);
+    final items = <InvoiceItem>[];
+    for (final e in _data.expenses.where((e) => e.isOtherInstallments)) {
+      final start = monthOf(e.date);
+      final index =
+          (key.year - start.year) * 12 + (key.month - start.month);
+      if (index >= 0 && index < e.installments) {
+        items.add(
+          InvoiceItem(
+            expense: e,
+            installmentNumber: index + 1,
+            amount: e.installmentValue,
+          ),
+        );
+      }
+    }
+    return items;
   }
 
   /// Parcelas de [card] que caem na fatura do mês.
@@ -296,7 +360,9 @@ class FinanceController extends ChangeNotifier {
   MonthSummary summaryFor(DateTime month) => MonthSummary(
     income: totalIncome,
     fixed: _data.fixedExpenses.fold(0.0, (sum, f) => sum + f.value),
-    variable: commonExpensesIn(month).fold(0.0, (sum, e) => sum + e.total),
+    variable:
+        commonExpensesIn(month).fold(0.0, (sum, e) => sum + e.total) +
+        otherInstallmentsIn(month).fold(0.0, (sum, i) => sum + i.amount),
     cardInvoices: cardItemsIn(month).fold(0.0, (sum, i) => sum + i.amount),
   );
 
@@ -320,6 +386,9 @@ class FinanceController extends ChangeNotifier {
   /// corte. Compra parcelada com parcela ainda por vir nunca expira.
   bool _isExpired(Expense e, DateTime cutoff) {
     var lastMonth = monthOf(e.date);
+    if (e.isOtherInstallments) {
+      lastMonth = DateTime(e.date.year, e.date.month + e.installments - 1);
+    }
     if (e.isCredit) {
       final card = cardById(e.cardId!);
       if (card != null) {

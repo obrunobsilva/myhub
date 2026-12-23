@@ -9,6 +9,7 @@ import 'package:myhub/ui/widgets/common/section_header.dart';
 import 'package:myhub/ui/widgets/expenses/card_installment_tile.dart';
 import 'package:myhub/ui/widgets/expenses/deletable_expense_tile.dart';
 import 'package:myhub/ui/widgets/expenses/fixed_expense_tile.dart';
+import 'package:myhub/ui/widgets/sheets/add_expense_sheet.dart';
 import 'package:myhub/ui/widgets/sheets/fixed_expense_sheet.dart';
 
 class ExpensesPage extends StatelessWidget {
@@ -21,7 +22,7 @@ class ExpensesPage extends StatelessWidget {
   ) {
     final removed = controller.removeExpense(expense.id);
     if (removed == null) return;
-    final message = expense.isCredit
+    final message = expense.isInstallment
         ? 'Compra "${expense.description}" excluída (todas as parcelas)'
         : '"${expense.description}" excluído';
     _showUndo(
@@ -63,9 +64,13 @@ class ExpensesPage extends StatelessWidget {
   ) {
     final fixed = controller.fixedExpenses;
     final common = controller.commonExpensesIn(month);
+    final otherItems = controller.otherInstallmentsIn(month);
     final cardItems = controller.cardItemsIn(month);
 
-    if (fixed.isEmpty && common.isEmpty && cardItems.isEmpty) {
+    if (fixed.isEmpty &&
+        common.isEmpty &&
+        otherItems.isEmpty &&
+        cardItems.isEmpty) {
       return const Center(child: Text('Nenhum gasto neste mês'));
     }
 
@@ -87,7 +92,18 @@ class ExpensesPage extends StatelessWidget {
           for (final e in common)
             DeletableExpenseTile(
               expense: e,
+              onEdit: () => AddExpenseSheet.show(context, initial: e),
               onDelete: () => _delete(context, controller, e),
+            ),
+        ],
+        if (otherItems.isNotEmpty) ...[
+          const SectionHeader('Outros parcelamentos'),
+          for (final item in otherItems)
+            CardInstallmentTile(
+              item: item,
+              onEdit: () =>
+                  AddExpenseSheet.show(context, initial: item.expense),
+              onDelete: () => _delete(context, controller, item.expense),
             ),
         ],
         if (cardItems.isNotEmpty) ...[
@@ -96,6 +112,8 @@ class ExpensesPage extends StatelessWidget {
             CardInstallmentTile(
               item: item,
               cardName: controller.cardById(item.expense.cardId!)?.name,
+              onEdit: () =>
+                  AddExpenseSheet.show(context, initial: item.expense),
               onDelete: () => _delete(context, controller, item.expense),
             ),
         ],
