@@ -84,6 +84,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   controller: _salary,
                   label: 'Salário',
                   icon: Icons.payments_outlined,
+                  required: false,
                 ),
               ),
             ),
